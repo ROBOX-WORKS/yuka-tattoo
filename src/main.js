@@ -58,14 +58,14 @@ vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=si
 fragmentShader:`uniform vec3 col;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(col,a*smoothstep(.5,.3,d));}`});
 const pts=new Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
 
-let W,H,cx=0,cy=0,drift=0,name='',artNo=0,size=0,lastSwap=0;
+let W,H,cx=0,cy=0,drift=0,name='',size=0,lastSwap=0;
 const mobile=()=>W<=760;
 const set=(i,x,y,z,a)=>{tgt[i*3]=x;tgt[i*3+1]=y;tgt[i*3+2]=z;inkT[i]=a};
 const scatter=(i,a)=>set(i,(rnd()-.5)*W*1.25,(rnd()-.5)*H*1.25,(rnd()-.5)*500,a);
 
 function drawArt(k,x,y,s){
   const d=art[k];cx=x;cy=y;
-  for(let i=0;i<N;i++){const v=d[i*3+2]/32000;set(i,x+d[i*3]/32000*s,y+d[i*3+1]/32000*s,(v-.4)*s*.22,.5+v*.5)}
+  for(let i=0;i<N;i++){const v=d[i*3+2]/32000;set(i,x+d[i*3]/32000*s,y+d[i*3+1]/32000*s,(v-.4)*s*.09,.5+v*.5)}
 }
 /* 実物の寸法（mm）。500円玉、タバコの箱、スマホ、ハガキ */
 const MM=[[26.5,26.5],[55,88],[71,147],[100,148]],GAP=13;
@@ -84,7 +84,6 @@ function drawSizes(x,y,w){
     else scatter(i,i%30?0:.3);
   }
 }
-const HERO=['lily','rose','kitsune','lotus'];
 /* スマホは、文字の上に空いている高さに合わせて絵の大きさと位置を決める */
 function room(){
   const e=$(`section[data-scene=${name}] :is(h1,h2)`),top=66,end=e.offsetTop-14;
@@ -105,7 +104,7 @@ function compose(){
   const m=mobile(),r=m?room():null;
   if(m&&r.h<110)return faint();
   const s=m?Math.min(W*.46,r.h/2):Math.min(H*.43,W*(name==='about'?.21:.25)),x=m?0:W*.24,y=m?r.y:-H*.02;
-  if(name==='hero')drawArt(HERO[artNo],x,y,s);
+  if(name==='hero')drawArt('frog',x,y,m?s:Math.min(H*.45,W*.32));
   else if(name==='about')drawArt('lotus',-x,y,s);
   else if(name==='first')drawArt('lily',x,y,s);
   else if(name==='price')drawSizes(m?0:W*.23,y,m?Math.min(W*.88,r.h*1.96):W*.42);
@@ -161,7 +160,7 @@ function frame(now){
   pickScene();moveWorks();
   if(!renderer)return;
   ride();
-  if(name==='hero'&&now-lastSwap>5200){lastSwap=now;artNo=(artNo+1)%HERO.length;compose();kick(7)}
+  if(name==='hero'&&now-lastSwap>7000){lastSwap=now;kick(70)} // 散って、また絵に戻る
   for(acc+=dt;acc>=16;acc-=16)step();
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.t.value=now/1000;U.drift.value+=(drift-U.drift.value)*.04;
