@@ -185,4 +185,4 @@ if(still){
   for(const e of ['scroll','resize','click'])addEventListener(e,()=>{resize();requestAnimationFrame(frozen)},{passive:true});
   frozen();
 }else{addEventListener('resize',resize);requestAnimationFrame(frame)}
-document.fonts.ready.then(()=>{if(renderer&&mobile()){compose();if(still)frozen()}});
+document.fonts.ready.then(()=>{if(renderer&&name&&mobile()){compose();if(still)frozen()}});
