@@ -140,6 +140,7 @@ dialog img{display:block;margin:auto;max-width:94vw;max-height:80vh;max-height:8
 
 @media (max-width:760px){
   .guide .grid{--h:110px}
+  .guide .grid span{display:none}
   .grid{--h:165px;gap:5px}
   .filter{gap:0 18px;margin:16px 0 20px}
   .bar{gap:0 14px;font-size:14px}
