@@ -1,4 +1,4 @@
-import {WebGLRenderer,Scene,PerspectiveCamera,BufferGeometry,BufferAttribute,ShaderMaterial,Points,Color} from 'three';
+import {WebGLRenderer,Scene,PerspectiveCamera,BufferGeometry,BufferAttribute,ShaderMaterial,Points,Color,Mesh,PlaneGeometry,Texture,CanvasTexture,LinearMipmapLinearFilter} from 'three';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const root=document.documentElement,still=root.classList.contains('still');
@@ -33,10 +33,16 @@ if(!still)track.addEventListener('focusin',e=>{
 
 /* ---------- 墨の点（three.js） ---------- */
 const N=innerWidth<760?17000:30000;
-const art={};
-for(const k in window.INK){
-  const b=Uint8Array.from(atob(window.INK[k]),c=>c.charCodeAt(0));
-  art[k]=new Int16Array(b.buffer);
+const art={},img={}; // 線画（白=墨）と、そこから拾った点の位置
+async function loadArt(){
+  await Promise.all(Object.keys(window.INK).map(async k=>{
+    const im=img[k]=new Image();im.src=window.INK[k];await im.decode();
+    const m=Math.max(im.width,im.height),w=Math.round(im.width/m*600),h=Math.round(im.height/m*600),c=document.createElement('canvas');
+    c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+    const p=x.getImageData(0,0,w,h).data,on=[];for(let i=0;i<w*h;i++)if(p[i*4]>120)on.push(i);
+    const d=art[k]=new Float32Array(N*2);
+    for(let i=0;i<N;i++){const q=on[rnd()*on.length|0];d[i*2]=(q%w+rnd()-w/2)/300;d[i*2+1]=(h/2-(q/w|0)-rnd())/300}
+  }));
 }
 let renderer;
 try{renderer=new WebGLRenderer({canvas:$('#ink'),alpha:true,antialias:false})}catch(e){console.warn('WebGLが使えないため、点の表示を省略します',e)}
@@ -48,15 +54,40 @@ const geo=new BufferGeometry();
 geo.setAttribute('position',new BufferAttribute(pos,3));
 geo.setAttribute('ink',new BufferAttribute(ink,1));
 geo.setAttribute('seed',new BufferAttribute(seed,1));
-const U={t:{value:0},drift:{value:0},size:{value:1},camZ:{value:1},rot:{value:[0,0]},c:{value:[0,0]},col:{value:new Color(0x0a0a0a)}};
+const U={t:{value:0},drift:{value:0},size:{value:1},camZ:{value:1},rot:{value:[0,0]},c:{value:[0,0]},col:{value:new Color(0x0a0a0a)},line:{value:0},mouse:{value:[1e5,1e5]}};
 const mat=new ShaderMaterial({uniforms:U,transparent:true,depthTest:false,depthWrite:false,
-vertexShader:`attribute float ink,seed;uniform float t,drift,size,camZ;uniform vec2 rot,c;varying float a;
+vertexShader:`attribute float ink,seed;uniform float t,drift,size,camZ;uniform float line;uniform vec2 rot,c,mouse;varying float a;
 void main(){vec3 p=position;float s=seed*6.283;
 p+=vec3(sin(t*.7+s*3.),cos(t*.6+s*5.),sin(t*.5+s*7.))*(.5+drift*(12.+30.*seed));
 p.xy-=c;float x=cos(rot.y),y=sin(rot.y);p.xz=mat2(x,-y,y,x)*p.xz;x=cos(rot.x);y=sin(rot.x);p.yz=mat2(x,y,-y,x)*p.yz;p.xy+=c;
-vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*(.75+seed*.8)*camZ/-m.z;a=ink;}`,
+vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*(.75+seed*.8)*camZ/-m.z;
+a=ink*mix(1.,1.-smoothstep(60.,115.,distance(position.xy,mouse)),smoothstep(.45,1.,line));}`,
 fragmentShader:`uniform vec3 col;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(col,a*smoothstep(.5,.3,d));}`});
 const pts=new Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
+
+/* 点が集まったあとに浮き出る線画。触れた所だけ線が消えて、下の点が見える */
+const LU={...U,map:{value:null},at:{value:[0,0,1,1]},raw:{value:0}};
+const lines=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({uniforms:LU,transparent:true,depthTest:false,depthWrite:false,
+vertexShader:`uniform vec2 rot;uniform vec4 at;varying vec2 u,w;
+void main(){u=uv;vec3 p=vec3(position.xy*at.zw,0.);w=p.xy+at.xy;
+float x=cos(rot.y),y=sin(rot.y);p.xz=mat2(x,-y,y,x)*p.xz;x=cos(rot.x);y=sin(rot.x);p.yz=mat2(x,y,-y,x)*p.yz;p.xy+=at.xy;
+gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+fragmentShader:`uniform sampler2D map;uniform vec3 col;uniform float line,raw;uniform vec2 mouse;varying vec2 u,w;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){float v=texture2D(map,u).r,e=clamp(fwidth(v)*.8,.06,.3);
+v=mix(smoothstep(.4-e,.4+e,v),v,raw);
+float g=n(w*.035)*.6+n(w*.16)*.4,k=g*.6+(1.-u.y)*.4;
+v*=smoothstep(k,k+.18,line*1.2);
+v*=smoothstep(60.,95.,distance(w,mouse)+(g-.5)*50.);
+gl_FragColor=vec4(col,v);}`}));
+lines.frustumCulled=false;lines.visible=false;scene.add(lines);
+const tex={};
+const mip=t=>{t.minFilter=LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return t};
+/* next=次に出す線画。欄が変わったときは、前の線画が消えてから差しかえる */
+let next=null,shown=null;
+function adopt(){shown=next;if(next){LU.map.value=next.map;LU.at.value=next.at;LU.raw.value=next.raw?1:0}else U.line.value=0}
+function plan(o){next=o&&{...o,scene:name};if(!shown||U.line.value<=0||(next&&shown.scene===name))adopt()}
 
 let W,H,cx=0,cy=0,drift=0,name='',size=0,lastSwap=0;
 const mobile=()=>W<=760;
@@ -64,8 +95,9 @@ const set=(i,x,y,z,a)=>{tgt[i*3]=x;tgt[i*3+1]=y;tgt[i*3+2]=z;inkT[i]=a};
 const scatter=(i,a)=>set(i,(rnd()-.5)*W*1.25,(rnd()-.5)*H*1.25,(rnd()-.5)*500,a);
 
 function drawArt(k,x,y,s){
-  const d=art[k];cx=x;cy=y;
-  for(let i=0;i<N;i++){const v=d[i*3+2]/32000;set(i,x+d[i*3]/32000*s,y+d[i*3+1]/32000*s,(v-.4)*s*.09,.85+v*.15)}
+  const d=art[k],m=Math.max(img[k].width,img[k].height);cx=x;cy=y;
+  for(let i=0;i<N;i++)set(i,x+d[i*2]*s,y+d[i*2+1]*s,0,1);
+  plan({map:tex[k]||=mip(new Texture(img[k])),at:[x,y,s*img[k].width/m,s*img[k].height/m]});
 }
 /* 実物の寸法（mm）。500円玉、タバコの箱、スマホ、ハガキ */
 const MM=[[26.5,26.5],[55,88],[71,147],[100,148]],GAP=13;
@@ -80,9 +112,16 @@ function drawSizes(x,y,w){
       if(!n){const t=rnd()*6.2832;set(i,o.x+Math.cos(t)*o.w/2,o.y+Math.sin(t)*o.h/2,0,a);continue}
       const p=rnd()*(o.w+o.h)*2,h=p<o.w*2,s=h?(p<o.w?1:-1):(p<o.w*2+o.h?1:-1);
       set(i,o.x+(h?p%o.w-o.w/2:s*o.w/2),o.y+(h?s*o.h/2:(p-o.w*2)%o.h-o.h/2),0,a);
-    }else if(i<line*4+fill){const s=Math.min(b.w,b.h)*.43;set(i,b.x+d[i*3]/32000*s,b.y+d[i*3+1]/32000*s,0,.9)}
+    }else if(i<line*4+fill){const s=Math.min(b.w,b.h)*.43;set(i,b.x+d[i*2]*s,b.y+d[i*2+1]*s,0,.9)}
     else scatter(i,i%30?0:.3);
   }
+  /* 枠と薔薇を1枚の絵にして、線として重ねる */
+  const D=Math.min(devicePixelRatio,2),P=6,hh=148*k,c=document.createElement('canvas'),g=c.getContext('2d'),im=img.rose,rs=Math.min(b.w,b.h)*.43*2/Math.max(im.width,im.height);
+  c.width=(w+P*2)*D;c.height=(hh+P*2)*D;g.scale(D,D);g.fillRect(0,0,w+P*2,hh+P*2);g.translate(P+w/2-x,P+hh+base);
+  g.imageSmoothingQuality='high';g.filter='contrast(1.6)';g.drawImage(im,b.x-im.width*rs/2,-b.y-im.height*rs/2,im.width*rs,im.height*rs);g.filter='none';
+  box.forEach((o,n)=>{g.lineWidth=n===size?3:1.5;g.strokeStyle=n===size?'#fff':'#808080';g.beginPath();n?g.rect(o.x-o.w/2,-o.y-o.h/2,o.w,o.h):g.arc(o.x,-o.y,o.w/2,0,7);g.stroke()});
+  if(shown?.raw)shown.map.dispose();
+  plan({map:mip(new CanvasTexture(c)),at:[x,base+hh/2,w/2+P,hh/2+P],raw:1});
 }
 /* スマホは、文字の上に空いている高さに合わせて絵の大きさと位置を決める */
 function room(){
@@ -94,15 +133,15 @@ const faint=()=>{cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%30?0:.3)};
 let follow=null;
 function ride(){
   const y=follow?-follow.getBoundingClientRect().top:0,d=pts.position.y-y;
-  if(ride.on!==follow){for(let i=1;i<N*3;i+=3)pos[i]+=d;U.c.value[1]+=d;ride.on=follow}
-  pts.position.y=y;
+  if(ride.on!==follow){for(let i=1;i<N*3;i+=3)pos[i]+=d;U.c.value[1]+=d;if(shown)shown.at[1]+=d;ride.on=follow}
+  pts.position.y=lines.position.y=y;
 }
 function compose(){
   drift=0;follow=/works|artist/.test(name)?null:$(`section[data-scene=${name}] .copy`)||$('.hero');
-  if(name==='artist')return faint();
-  if(name==='works'){drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%4?0:.35);return}
+  if(!art.frog||name==='artist'){plan(null);return faint()}
+  if(name==='works'){plan(null);drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%4?0:.35);return}
   const m=mobile(),r=m?room():null;
-  if(m&&r.h<110)return faint();
+  if(m&&r.h<110){plan(null);return faint()}
   const s=m?Math.min(W*.46,r.h/2):Math.min(H*.43,W*(name==='about'?.21:.25)),x=m?0:W*.24,y=m?r.y:-H*.02;
   if(name==='hero')drawArt('frog',x,y,m?s:Math.min(H*.45,W*.32));
   else if(name==='about')drawArt('lotus',-x,y,s);
@@ -160,7 +199,11 @@ function frame(now){
   pickScene();moveWorks();
   if(!renderer)return;
   ride();
-  if(name==='hero'&&now-lastSwap>7000){lastSwap=now;kick(70)} // 散って、また絵に戻る
+  const age=now-lastSwap,on=next&&shown===next&&age>1300&&!(name==='hero'&&age>8600);
+  U.line.value=clamp(U.line.value+(on?dt/1300:-dt/380),0,1);
+  if(shown!==next&&U.line.value<=0)adopt();
+  lines.visible=U.line.value>0&&!!shown;U.mouse.value=[mouse.x,mouse.y-pts.position.y];
+  if(name==='hero'&&age>9000){lastSwap=now;kick(70)} // 線がほどけて点が散り、また絵に戻る
   for(acc+=dt;acc>=16;acc-=16)step();
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.t.value=now/1000;U.drift.value+=(drift-U.drift.value)*.04;
@@ -173,7 +216,7 @@ function frame(now){
 function frozen(){
   pickScene();
   if(!renderer)return;
-  ride();pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
+  adopt();U.line.value=next?1:0;lines.visible=!!next;ride();pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.col.value.copy(name==='contact'?white:black);renderer.render(scene,cam);
 }
@@ -186,3 +229,4 @@ if(still){
   frozen();
 }else{addEventListener('resize',resize);requestAnimationFrame(frame)}
 document.fonts.ready.then(()=>{if(renderer&&name&&mobile()){compose();if(still)frozen()}});
+if(renderer)loadArt().then(()=>{if(!name)return;compose();lastSwap=performance.now();if(still)frozen()});
