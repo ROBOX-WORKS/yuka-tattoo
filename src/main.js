@@ -1,11 +1,9 @@
 import {WebGLRenderer,Scene,PerspectiveCamera,BufferGeometry,BufferAttribute,ShaderMaterial,Points,Color,Mesh,PlaneGeometry,Texture,CanvasTexture,LinearMipmapLinearFilter} from 'three';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const root=document.documentElement,still=root.classList.contains('still');
+const root=document.documentElement;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rnd=Math.random;
 root.classList.add('js');
-const mb=$('.motion');mb.hidden=false;mb.textContent=still?'動きをつける':'動きを止める';
-mb.onclick=()=>{try{localStorage.setItem('motion',still?'on':'off')}catch(e){}location.reload()};
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{rootMargin:'0px 0px -25% 0px'});
 $$('main>section').forEach(s=>io.observe(s));
 
@@ -23,11 +21,11 @@ function growCurl(x,dir,size,turns){ // 線の向きのまま出て、だんだ�
   return{from,p};
 }
 function sizeVine(){
-  const w=still?track.offsetWidth:innerWidth,h=$('.pin').clientHeight;
+  const w=innerWidth,h=$('.pin').clientHeight;
   if(w===vw&&h===vh)return;
-  vw=w;vh=h;vd=still?1:Math.min(devicePixelRatio,2);vine.width=w*vd;vine.height=h*vd;vine.style.width=w+'px';
+  vw=w;vh=h;vd=Math.min(devicePixelRatio,2);vine.width=w*vd;vine.height=h*vd;vine.style.width=w+'px';
   lam=clamp(h*1.15,560,1000);curls=[];
-  const end=(still?w:travel()*SPEED+w)+lam;
+  const end=travel()*SPEED+w+lam;
   for(let i=0;i*lam/2<end;i++){
     const c=(i+.5)*lam/2,d=i%2?1:-1; // iが偶数のとき谷（下）
     curls.push(growCurl(c-lam*.13,d,h*.15,3.1),growCurl(c+lam*.2,-d,h*.075,3.3));
@@ -64,7 +62,7 @@ function moveWorks(){
     li.style.transform=`rotateY(${clamp(c*-38,-40,40)}deg) translateZ(${-Math.min(Math.abs(c),1.2)*170}px) skewX(${-skew}deg)`;
   }
 }
-if(!still)track.addEventListener('focusin',e=>{
+track.addEventListener('focusin',e=>{
   const li=e.target.closest('li');if(!e.target.matches(':focus-visible'))return;
   $('.pin').scrollLeft=0;
   const p=clamp((li.offsetLeft+li.offsetWidth/2-innerWidth/2)/travel(),0,1);
@@ -200,7 +198,7 @@ function pickScene(){
   let n='hero';
   for(const s of $$('main>section'))if(s.getBoundingClientRect().top<innerHeight*.5)n=s.dataset.scene;
   go(n);
-  if(n==='price'&&!still){
+  if(n==='price'){
     const r=$('.price').getBoundingClientRect(),k=clamp(Math.floor((-r.top/(r.height-innerHeight))*4.4),0,3);
     if(k!==scrollSize){scrollSize=k;pickSize(k)}
   }
@@ -259,21 +257,9 @@ function frame(now){
   U.col.value.lerp(name==='contact'?white:black,.06);
   renderer.render(scene,cam);
 }
-function frozen(){
-  pickScene();
-  if(!renderer)return;
-  adopt();U.line.value=U.show.value=next?1:0;lines.visible=!!next;ride();pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
-  geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
-  U.col.value.copy(name==='contact'?white:black);renderer.render(scene,cam);
-}
 resize();
 const spread=()=>{for(let i=0;i<N;i++){pos[i*3]=(rnd()-.5)*W*1.6;pos[i*3+1]=(rnd()-.5)*H*1.6;pos[i*3+2]=(rnd()-.5)*900;ink[i]=0}vel.fill(0);lastSwap=performance.now()};
 spread();addEventListener('inkopen',spread);
-if(still){
-  const all=()=>{sizeVine();drawVine(0,1e6)};all();addEventListener('resize',all);
-  mouse.nx=mouse.ny=0;
-  for(const e of ['scroll','resize','click'])addEventListener(e,()=>{resize();requestAnimationFrame(frozen)},{passive:true});
-  frozen();
-}else{addEventListener('resize',resize);requestAnimationFrame(frame)}
-document.fonts.ready.then(()=>{if(renderer&&name&&mobile()){compose();if(still)frozen()}});
-if(renderer)loadArt().then(()=>{if(!name)return;compose();lastSwap=performance.now();if(still)frozen()});
+addEventListener('resize',resize);requestAnimationFrame(frame)
+document.fonts.ready.then(()=>{if(renderer&&name&&mobile()){compose()}});
+if(renderer)loadArt().then(()=>{if(!name)return;compose();lastSwap=performance.now()});

@@ -163,14 +163,7 @@ dialog img{display:block;margin:auto;max-width:94vw;max-height:80vh;max-height:8
   .logo{font-size:21px}
   nav{gap:14px}
   nav[lang=en] a{font-size:18px}
-  .motion{bottom:10px;right:12px;padding:12px}
   .hero{padding-bottom:64px}
   .copy{padding:70px 0 72px}
   h2{font-size:28px}
 }
-.motion{position:fixed;right:var(--pad);bottom:18px;z-index:5;font:700 14px/1 var(--min);color:var(--fg);background:var(--bg);border:1px solid currentColor;padding:13px 16px;cursor:pointer}
-html.still{scroll-behavior:auto}
-.still *{animation:none!important;transition:none!important}
-.still .works{height:auto}
-.still .pin{position:relative;overflow-x:auto}
-.still .head{position:sticky;width:calc(100vw - var(--pad)*2)}

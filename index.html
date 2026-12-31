@@ -17,16 +17,13 @@
 <link rel="icon" href="img/icon.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://robox-works.github.io/yuka-tattoo/#yuka", "name": "Yuka", "alternateName": "yuka_tattoo", "jobTitle": "タトゥーアーティスト", "url": "https://robox-works.github.io/yuka-tattoo/", "image": "https://robox-works.github.io/yuka-tattoo/img/yuka.jpg", "sameAs": ["https://www.instagram.com/yukachu_lv.3x/"]}, {"@type": "WebSite", "name": "yuka_tattoo", "url": "https://robox-works.github.io/yuka-tattoo/", "inLanguage": "ja"}, {"@type": "Service", "serviceType": "タトゥー", "provider": {"@id": "https://robox-works.github.io/yuka-tattoo/#yuka"}, "areaServed": [{"@type": "Place", "name": "大阪市 梅田"}, {"@type": "Place", "name": "大阪市 なんば（難波）"}], "offers": [{"@type": "Offer", "name": "コインサイズ", "priceCurrency": "JPY", "priceSpecification": {"@type": "PriceSpecification", "minPrice": 10000, "priceCurrency": "JPY"}}, {"@type": "Offer", "name": "タバコサイズ", "priceCurrency": "JPY", "price": 18000}, {"@type": "Offer", "name": "スマホサイズ", "priceCurrency": "JPY", "price": 25000}, {"@type": "Offer", "name": "ハガキサイズ", "priceCurrency": "JPY", "price": 30000}]}]}</script>
 <script>
-// 動きの設定：最初から動かす（本人指定）。右下のボタンで止められ、選んだほうを覚える
-(function(){var s=null;try{s=localStorage.getItem('motion')}catch(e){}
-if(s==='off')document.documentElement.classList.add('still');
 // ローディングは、トップを最初に開いたときだけ出す
-else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setItem('seen','1')}catch(e){}if(!s)document.documentElement.classList.add('loading')}})()
+(function(){var s=null;if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setItem('seen','1')}catch(e){}if(!s)document.documentElement.classList.add('loading')}})()
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Zen+Old+Mincho:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div id="load" aria-hidden="true"><b>Yuka<i>Yuka</i></b></div>
@@ -125,7 +122,6 @@ else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setI
     </div>
   </section>
 </main>
-<button class="motion" type="button" hidden></button>
 <script>
 // 実際の読み込み（書体・点のデータ・プログラム）が進むごとに、文字に墨が満ちる
 var L=document.getElementById('load'),R=document.documentElement,n=0,t0=Date.now();
@@ -140,6 +136,6 @@ if(R.classList.contains('loading'))document.fonts.load('600 100px "Grenze Gotisc
 else step=function(){};
 </script>
 <script src="ink.js?v=18" onload="step()"></script>
-<script src="app.js?v=18" onload="step()"></script>
+<script src="app.js?v=19" onload="step()"></script>
 </body>
 </html>

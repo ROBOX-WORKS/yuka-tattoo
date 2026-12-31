@@ -1,5 +1,4 @@
 const $$=(s,r=document)=>[...r.querySelectorAll(s)],items=$$('.grid li'),dlg=document.querySelector('dialog');
-const still=document.documentElement.classList.contains('still');
 document.documentElement.classList.add('js');
 
 /* 画面に入ったものから順に出す */
@@ -15,7 +14,7 @@ btns.forEach(b=>b.onclick=()=>{
     btns.forEach(x=>x.setAttribute('aria-pressed',x===b));
     items.forEach(li=>{li.hidden=!!b.dataset.c&&li.dataset.c!==b.dataset.c;if(!li.hidden)li.classList.add('in')});
   };
-  if(still||!document.startViewTransition)return apply();
+  if(!document.startViewTransition)return apply();
   items.forEach((li,i)=>{const r=li.getBoundingClientRect();li.style.viewTransitionName=!li.hidden&&r.bottom>0&&r.top<innerHeight?'w'+i:''});
   document.startViewTransition(apply).finished.finally(()=>items.forEach(li=>li.style.viewTransitionName=''));
 });
