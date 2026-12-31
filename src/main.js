@@ -13,12 +13,61 @@ $$('main>section').forEach(s=>io.observe(s));
 const works=$('.works'),track=$('.track'),items=$$('li',track);
 let trackX=0,skew=0;
 const travel=()=>track.offsetWidth-innerWidth;
+/* 彫るマシン。針先を画面の(x,y)に合わせ、動いているあいだは細かく震える */
+const gun=$('#gun'),gun2=$('.pin').insertBefore(gun.cloneNode(true),track);gun2.removeAttribute('id');
+function hold(g,on,x,y,buzz){
+  g.classList.toggle('on',on);if(!on)return;
+  const k=innerWidth<760?.7:1,j=()=>(rnd()-.5)*buzz;
+  g.style.transform=`translate(${x-10*k+j()}px,${y-200*k+j()}px)`;
+}
+/* 背景の唐草。スクロールで進んだ所まで墨の線を引き、山と谷から渦が伸びる */
+const vine=$('#vine'),vx=vine.getContext('2d'),SPEED=.8; // SPEED=写真に対する背景の進み方
+let vw=0,vh=0,vd=1,lam=0,curls=[],tip=0;
+const wave=x=>vh*.6+Math.sin(x/lam*6.2832)*vh*.25;
+function growCurl(x,dir,size,turns){ // 線の向きのまま出て、だんだんきつく巻く
+  const p=[];let y=wave(x),a=Math.atan2(wave(x+1)-wave(x-1),2),s=0;const from=x,st=4,total=size*turns;
+  while(s<total){p.push(x,y);a+=dir*st*(.75+3.4*(s/total)**1.6)/size;x+=Math.cos(a)*st;y+=Math.sin(a)*st;s+=st}
+  return{from,p};
+}
+function sizeVine(){
+  const w=still?track.offsetWidth:innerWidth,h=$('.pin').clientHeight;
+  if(w===vw&&h===vh)return;
+  vw=w;vh=h;vd=still?1:Math.min(devicePixelRatio,2);vine.width=w*vd;vine.height=h*vd;vine.style.width=w+'px';
+  lam=clamp(h*1.15,560,1000);curls=[];
+  const end=(still?w:travel()*SPEED+w)+lam;
+  for(let i=0;i*lam/2<end;i++){
+    const c=(i+.5)*lam/2,d=i%2?1:-1; // iが偶数のとき谷（下）
+    curls.push(growCurl(c-lam*.13,d,h*.15,3.1),growCurl(c+lam*.2,-d,h*.075,3.3));
+  }
+}
+function drawVine(off,to){
+  const bold=innerWidth<760?2.6:4;
+  vx.setTransform(vd,0,0,vd,-off*vd,0);vx.clearRect(off,0,vw,vh);
+  vx.strokeStyle='#0a0a0a';vx.lineCap=vx.lineJoin='round';
+  vx.lineWidth=bold;vx.beginPath();
+  const a=Math.max(off-10,0),b=Math.min(to,off+vw+10);
+  for(let x=a;x<b;x+=6)vx.lineTo(x,wave(x));
+  if(b>a)vx.lineTo(b,wave(b));vx.stroke();
+  for(const{from,p}of curls){
+    if(from>to||from<off-lam||from>off+vw+lam)continue;
+    const n=p.length/2,m=Math.floor(clamp((to-from)/(lam*.6),0,1)*n);
+    for(let i=0;i<m-1;i+=3){ // 先に向かって細く
+      const e=Math.min(i+3,m-1);vx.lineWidth=bold*(1-.72*i/n);vx.beginPath();vx.moveTo(p[i*2],p[i*2+1]);
+      for(let j=i+1;j<=e;j++)vx.lineTo(p[j*2],p[j*2+1]);vx.stroke();
+    }
+  }
+}
 function moveWorks(){
   const r=works.getBoundingClientRect();
   if(r.bottom<-200||r.top>innerHeight+200)return;
   const x=clamp(-r.top/(r.height-innerHeight),0,1)*travel(),d=x-trackX;
   trackX+=d*.12;skew+=(clamp(d*.03,-9,9)-skew)*.12;
   track.style.transform=`translate3d(${-trackX}px,0,0)`;
+  sizeVine();
+  const start=innerWidth<760?.88:.37,come=clamp(1.15-r.top/innerHeight,0,1); // 最初は写真の手前の空いた所で彫る
+  const go=((come*start+(.84-start)*clamp(trackX/vw,0,1))*vw+trackX*SPEED-tip)*.05;
+  tip+=go;drawVine(trackX*SPEED,tip);
+  hold(gun2,true,tip-trackX*SPEED,wave(tip),1+Math.min(Math.abs(go),4)*.7);
   for(const li of items){
     const c=(li.offsetLeft+li.offsetWidth/2-trackX)/innerWidth-.5;
     li.style.transform=`rotateY(${clamp(c*-38,-40,40)}deg) translateZ(${-Math.min(Math.abs(c),1.2)*170}px) skewX(${-skew}deg)`;
@@ -54,31 +103,34 @@ const geo=new BufferGeometry();
 geo.setAttribute('position',new BufferAttribute(pos,3));
 geo.setAttribute('ink',new BufferAttribute(ink,1));
 geo.setAttribute('seed',new BufferAttribute(seed,1));
-const U={t:{value:0},drift:{value:0},size:{value:1},camZ:{value:1},rot:{value:[0,0]},c:{value:[0,0]},col:{value:new Color(0x0a0a0a)},line:{value:0},mouse:{value:[1e5,1e5]}};
+const U={t:{value:0},drift:{value:0},size:{value:1},camZ:{value:1},rot:{value:[0,0]},c:{value:[0,0]},col:{value:new Color(0x0a0a0a)},line:{value:0},show:{value:0},at:{value:[0,0,1,1]},mouse:{value:[1e5,1e5]}};
+/* マシンがなぞる順番（左右に往復しながら上から下へ）。0〜1 */
+const ROWS=7,ORD=`const float R=7.;float ord(vec2 u){float y=clamp((1.-u.y)*R+sin(u.x*11.)*.13,0.,R-.001),r=floor(y);return (r+clamp(mod(r,2.)<.5?u.x:1.-u.x,0.,1.))/R;}
+`;
 const mat=new ShaderMaterial({uniforms:U,transparent:true,depthTest:false,depthWrite:false,
-vertexShader:`attribute float ink,seed;uniform float t,drift,size,camZ;uniform float line;uniform vec2 rot,c,mouse;varying float a;
+vertexShader:ORD+`attribute float ink,seed;uniform float t,drift,size,camZ,line,show;uniform vec4 at;uniform vec2 rot,c,mouse;varying float a;
 void main(){vec3 p=position;float s=seed*6.283;
 p+=vec3(sin(t*.7+s*3.),cos(t*.6+s*5.),sin(t*.5+s*7.))*(.5+drift*(12.+30.*seed));
 p.xy-=c;float x=cos(rot.y),y=sin(rot.y);p.xz=mat2(x,-y,y,x)*p.xz;x=cos(rot.x);y=sin(rot.x);p.yz=mat2(x,y,-y,x)*p.yz;p.xy+=c;
 vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*(.75+seed*.8)*camZ/-m.z;
-a=ink*mix(1.,1.-smoothstep(60.,115.,distance(position.xy,mouse)),smoothstep(.45,1.,line));}`,
+a=ink*mix(1.,1.-smoothstep(60.,115.,distance(position.xy,mouse)),show*smoothstep(0.,.012,line*1.02-ord((position.xy-at.xy)/at.zw*.5+.5)));}`,
 fragmentShader:`uniform vec3 col;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(col,a*smoothstep(.5,.3,d));}`});
 const pts=new Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
 
 /* 点が集まったあとに浮き出る線画。触れた所だけ線が消えて、下の点が見える */
-const LU={...U,map:{value:null},at:{value:[0,0,1,1]},raw:{value:0}};
+const LU={...U,map:{value:null},raw:{value:0}};
 const lines=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({uniforms:LU,transparent:true,depthTest:false,depthWrite:false,
 vertexShader:`uniform vec2 rot;uniform vec4 at;varying vec2 u,w;
 void main(){u=uv;vec3 p=vec3(position.xy*at.zw,0.);w=p.xy+at.xy;
 float x=cos(rot.y),y=sin(rot.y);p.xz=mat2(x,-y,y,x)*p.xz;x=cos(rot.x);y=sin(rot.x);p.yz=mat2(x,y,-y,x)*p.yz;p.xy+=at.xy;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-fragmentShader:`uniform sampler2D map;uniform vec3 col;uniform float line,raw;uniform vec2 mouse;varying vec2 u,w;
+fragmentShader:ORD+`uniform sampler2D map;uniform vec3 col;uniform float line,raw,show;uniform vec2 mouse;varying vec2 u,w;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){float v=texture2D(map,u).r,e=clamp(fwidth(v)*.8,.06,.3);
 v=mix(smoothstep(.4-e,.4+e,v),v,raw);
-float g=n(w*.035)*.6+n(w*.16)*.4,k=g*.6+(1.-u.y)*.4;
-v*=smoothstep(k,k+.18,line*1.2);
+float g=n(w*.035)*.6+n(w*.16)*.4;
+v*=smoothstep(0.,.012,line*1.02-ord(u))*smoothstep(g*.7,g*.7+.3,show);
 v*=smoothstep(60.,95.,distance(w,mouse)+(g-.5)*50.);
 gl_FragColor=vec4(col,v);}`}));
 lines.frustumCulled=false;lines.visible=false;scene.add(lines);
@@ -113,7 +165,7 @@ function drawSizes(x,y,w){
       const p=rnd()*(o.w+o.h)*2,h=p<o.w*2,s=h?(p<o.w?1:-1):(p<o.w*2+o.h?1:-1);
       set(i,o.x+(h?p%o.w-o.w/2:s*o.w/2),o.y+(h?s*o.h/2:(p-o.w*2)%o.h-o.h/2),0,a);
     }else if(i<line*4+fill){const s=Math.min(b.w,b.h)*.43;set(i,b.x+d[i*2]*s,b.y+d[i*2+1]*s,0,.9)}
-    else scatter(i,i%30?0:.3);
+    else scatter(i,0);
   }
   /* 枠と薔薇を1枚の絵にして、線として重ねる */
   const D=Math.min(devicePixelRatio,2),P=6,hh=148*k,c=document.createElement('canvas'),g=c.getContext('2d'),im=img.rose,rs=Math.min(b.w,b.h)*.43*2/Math.max(im.width,im.height);
@@ -128,7 +180,7 @@ function room(){
   const e=$(`section[data-scene=${name}] :is(h1,h2)`),top=66,end=e.offsetTop-14;
   return{h:Math.max(0,end-top),y:H/2-(top+end)/2};
 }
-const faint=()=>{cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%30?0:.3)};
+const faint=()=>{cx=cy=0;for(let i=0;i<N;i++)scatter(i,0)};
 /* 絵を文字と一緒にスクロールさせる。欄が切り替わるときは、点の見た目の位置を保ってからつなぐ */
 let follow=null;
 function ride(){
@@ -139,7 +191,7 @@ function ride(){
 function compose(){
   drift=0;follow=/works|artist/.test(name)?null:$(`section[data-scene=${name}] .copy`)||$('.hero');
   if(!art.frog||name==='artist'){plan(null);return faint()}
-  if(name==='works'){plan(null);drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%4?0:.35);return}
+  if(name==='works'){plan(null);drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,0);return}
   const m=mobile(),r=m?room():null;
   if(m&&r.h<110){plan(null);return faint()}
   const s=m?Math.min(W*.46,r.h/2):Math.min(H*.43,W*(name==='about'?.21:.25)),x=m?0:W*.24,y=m?r.y:-H*.02;
@@ -181,6 +233,15 @@ function resize(){
   U.size.value=dpr*(mobile()?1.62:2.3);
   if(name)compose();
 }
+/* 絵の上のマシン。ORD と同じ順番で動かし、絵の傾きも合わせる */
+function engrave(on,now){
+  if(!on)return hold(gun,false);
+  const[ax,ay,aw,ah]=U.at.value,q=U.line.value*ROWS,r=Math.floor(q),f=q-r,[rx,ry]=U.rot.value;
+  let x=((r%2?1-f:f)*2-1)*aw,y=(1-(r+.5+Math.sin(now/22)*.38)/ROWS*2)*ah,z=Math.sin(ry)*x;x*=Math.cos(ry);
+  const y2=Math.cos(rx)*y-Math.sin(rx)*z;z=Math.sin(rx)*y+Math.cos(rx)*z;
+  const k=U.camZ.value/(U.camZ.value-z);
+  hold(gun,true,W/2+(x+ax)*k,H/2-(y2+ay+pts.position.y)*k,2);
+}
 function step(){
   const R=95,mx=mouse.x,my=mouse.y-pts.position.y;
   for(let i=0,j=0;i<N;i++,j+=3){
@@ -199,11 +260,13 @@ function frame(now){
   pickScene();moveWorks();
   if(!renderer)return;
   ride();
-  const age=now-lastSwap,on=next&&shown===next&&age>1300&&!(name==='hero'&&age>8600);
-  U.line.value=clamp(U.line.value+(on?dt/1300:-dt/380),0,1);
+  const age=now-lastSwap,on=next&&shown===next&&age>1300&&!(name==='hero'&&age>12600);
+  U.show.value=clamp(U.show.value+(on?dt/250:-dt/380),0,1);
+  if(on)U.line.value=Math.min(1,U.line.value+dt/3600);else if(U.show.value<=0)U.line.value=0;
   if(shown!==next&&U.line.value<=0)adopt();
   lines.visible=U.line.value>0&&!!shown;U.mouse.value=[mouse.x,mouse.y-pts.position.y];
-  if(name==='hero'&&age>9000){lastSwap=now;kick(70)} // 線がほどけて点が散り、また絵に戻る
+  engrave(on&&U.line.value<1,now);
+  if(name==='hero'&&age>13000){lastSwap=now;kick(70)} // 線がほどけて点が散り、また絵に戻る
   for(acc+=dt;acc>=16;acc-=16)step();
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.t.value=now/1000;U.drift.value+=(drift-U.drift.value)*.04;
@@ -216,7 +279,7 @@ function frame(now){
 function frozen(){
   pickScene();
   if(!renderer)return;
-  adopt();U.line.value=next?1:0;lines.visible=!!next;ride();pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
+  adopt();U.line.value=U.show.value=next?1:0;lines.visible=!!next;ride();pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.col.value.copy(name==='contact'?white:black);renderer.render(scene,cam);
 }
@@ -224,6 +287,7 @@ resize();
 const spread=()=>{for(let i=0;i<N;i++){pos[i*3]=(rnd()-.5)*W*1.6;pos[i*3+1]=(rnd()-.5)*H*1.6;pos[i*3+2]=(rnd()-.5)*900;ink[i]=0}vel.fill(0);lastSwap=performance.now()};
 spread();addEventListener('inkopen',spread);
 if(still){
+  const all=()=>{sizeVine();drawVine(0,1e6)};all();addEventListener('resize',all);
   mouse.nx=mouse.ny=0;
   for(const e of ['scroll','resize','click'])addEventListener(e,()=>{resize();requestAnimationFrame(frozen)},{passive:true});
   frozen();
