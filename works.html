@@ -16,9 +16,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.png">
 <script>
-// 動きの設定：ボタンで選んだ値を優先し、なければ端末の「視差効果を減らす」に従う
+// 動きの設定：最初から動かす（本人指定）。右下のボタンで止められ、選んだほうを覚える
 (function(){var s=null;try{s=localStorage.getItem('motion')}catch(e){}
-if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('still');
+if(s==='off')document.documentElement.classList.add('still');
 // ローディングは、トップを最初に開いたときだけ出す
 else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setItem('seen','1')}catch(e){}if(!s)document.documentElement.classList.add('loading')}})()
 </script>
