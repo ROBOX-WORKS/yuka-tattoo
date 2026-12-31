@@ -13,13 +13,6 @@ $$('main>section').forEach(s=>io.observe(s));
 const works=$('.works'),track=$('.track'),items=$$('li',track);
 let trackX=0,skew=0;
 const travel=()=>track.offsetWidth-innerWidth;
-/* 彫るマシン。針先を画面の(x,y)に合わせ、動いているあいだは細かく震える */
-const gun=$('#gun'),gun2=$('.pin').insertBefore(gun.cloneNode(true),track);gun2.removeAttribute('id');
-function hold(g,on,x,y,buzz){
-  g.classList.toggle('on',on);if(!on)return;
-  const k=innerWidth<760?.7:1,j=()=>(rnd()-.5)*buzz;
-  g.style.transform=`translate(${x-10*k+j()}px,${y-200*k+j()}px)`;
-}
 /* 背景の唐草。スクロールで進んだ所まで墨の線を引き、山と谷から渦が伸びる */
 const vine=$('#vine'),vx=vine.getContext('2d'),SPEED=.8; // SPEED=写真に対する背景の進み方
 let vw=0,vh=0,vd=1,lam=0,curls=[],tip=0;
@@ -64,10 +57,8 @@ function moveWorks(){
   trackX+=d*.12;skew+=(clamp(d*.03,-9,9)-skew)*.12;
   track.style.transform=`translate3d(${-trackX}px,0,0)`;
   sizeVine();
-  const start=innerWidth<760?.88:.37,come=clamp(1.15-r.top/innerHeight,0,1); // 最初は写真の手前の空いた所で彫る
-  const go=((come*start+(.84-start)*clamp(trackX/vw,0,1))*vw+trackX*SPEED-tip)*.05;
-  tip+=go;drawVine(trackX*SPEED,tip);
-  hold(gun2,true,tip-trackX*SPEED,wave(tip),1+Math.min(Math.abs(go),4)*.7);
+  const start=innerWidth<760?.88:.37,come=clamp(1.15-r.top/innerHeight,0,1); // 最初は写真の手前の空いた所に引く
+  tip+=((come*start+(.84-start)*clamp(trackX/vw,0,1))*vw+trackX*SPEED-tip)*.1;drawVine(trackX*SPEED,tip);
   for(const li of items){
     const c=(li.offsetLeft+li.offsetWidth/2-trackX)/innerWidth-.5;
     li.style.transform=`rotateY(${clamp(c*-38,-40,40)}deg) translateZ(${-Math.min(Math.abs(c),1.2)*170}px) skewX(${-skew}deg)`;
@@ -104,8 +95,9 @@ geo.setAttribute('position',new BufferAttribute(pos,3));
 geo.setAttribute('ink',new BufferAttribute(ink,1));
 geo.setAttribute('seed',new BufferAttribute(seed,1));
 const U={t:{value:0},drift:{value:0},size:{value:1},camZ:{value:1},rot:{value:[0,0]},c:{value:[0,0]},col:{value:new Color(0x0a0a0a)},line:{value:0},show:{value:0},at:{value:[0,0,1,1]},mouse:{value:[1e5,1e5]}};
-/* マシンがなぞる順番（左右に往復しながら上から下へ）。0〜1 */
-const ROWS=7,ORD=`const float R=7.;float ord(vec2 u){float y=clamp((1.-u.y)*R+sin(u.x*11.)*.13,0.,R-.001),r=floor(y);return (r+clamp(mod(r,2.)<.5?u.x:1.-u.x,0.,1.))/R;}
+/* 粒が線に変わる順番。むらを付けて、墨がにじむように全体へ広げる（0〜.75） */
+const ORD=`float oh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+float ord(vec2 u){vec2 p=u*vec2(5.,7.),i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1,0)),f.x),mix(oh(i+vec2(0,1)),oh(i+vec2(1,1)),f.x),f.y)*.75;}
 `;
 const mat=new ShaderMaterial({uniforms:U,transparent:true,depthTest:false,depthWrite:false,
 vertexShader:ORD+`attribute float ink,seed;uniform float t,drift,size,camZ,line,show;uniform vec4 at;uniform vec2 rot,c,mouse;varying float a;
@@ -113,7 +105,7 @@ void main(){vec3 p=position;float s=seed*6.283;
 p+=vec3(sin(t*.7+s*3.),cos(t*.6+s*5.),sin(t*.5+s*7.))*(.5+drift*(12.+30.*seed));
 p.xy-=c;float x=cos(rot.y),y=sin(rot.y);p.xz=mat2(x,-y,y,x)*p.xz;x=cos(rot.x);y=sin(rot.x);p.yz=mat2(x,y,-y,x)*p.yz;p.xy+=c;
 vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*(.75+seed*.8)*camZ/-m.z;
-a=ink*mix(1.,1.-smoothstep(60.,115.,distance(position.xy,mouse)),show*smoothstep(0.,.012,line*1.02-ord((position.xy-at.xy)/at.zw*.5+.5)));}`,
+a=ink*mix(1.,1.-smoothstep(60.,115.,distance(position.xy,mouse)),show*smoothstep(0.,.25,line*1.02-ord((position.xy-at.xy)/at.zw*.5+.5)));}`,
 fragmentShader:`uniform vec3 col;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(col,a*smoothstep(.5,.3,d));}`});
 const pts=new Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
 
@@ -130,7 +122,7 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 void main(){float v=texture2D(map,u).r,e=clamp(fwidth(v)*.8,.06,.3);
 v=mix(smoothstep(.4-e,.4+e,v),v,raw);
 float g=n(w*.035)*.6+n(w*.16)*.4;
-v*=smoothstep(0.,.012,line*1.02-ord(u))*smoothstep(g*.7,g*.7+.3,show);
+v*=smoothstep(0.,.25,line*1.02-ord(u))*smoothstep(g*.7,g*.7+.3,show);
 v*=smoothstep(60.,95.,distance(w,mouse)+(g-.5)*50.);
 gl_FragColor=vec4(col,v);}`}));
 lines.frustumCulled=false;lines.visible=false;scene.add(lines);
@@ -233,19 +225,10 @@ function resize(){
   U.size.value=dpr*(mobile()?1.62:2.3);
   if(name)compose();
 }
-/* 絵の上のマシン。ORD と同じ順番で動かし、絵の傾きも合わせる */
-function engrave(on,now){
-  if(!on)return hold(gun,false);
-  const[ax,ay,aw,ah]=U.at.value,q=U.line.value*ROWS,r=Math.floor(q),f=q-r,[rx,ry]=U.rot.value;
-  let x=((r%2?1-f:f)*2-1)*aw,y=(1-(r+.5+Math.sin(now/22)*.38)/ROWS*2)*ah,z=Math.sin(ry)*x;x*=Math.cos(ry);
-  const y2=Math.cos(rx)*y-Math.sin(rx)*z;z=Math.sin(rx)*y+Math.cos(rx)*z;
-  const k=U.camZ.value/(U.camZ.value-z);
-  hold(gun,true,W/2+(x+ax)*k,H/2-(y2+ay+pts.position.y)*k,2);
-}
 function step(){
   const R=95,mx=mouse.x,my=mouse.y-pts.position.y;
   for(let i=0,j=0;i<N;i++,j+=3){
-    const k=.012+seed[i]*.03;
+    const k=.02+seed[i]*.04;
     const dx=pos[j]-mx,dy=pos[j+1]-my,q=dx*dx+dy*dy;
     if(q<R*R){const l=Math.sqrt(q)||1,f=(1-l/R)*2.6;vel[j]+=dx/l*f;vel[j+1]+=dy/l*f;vel[j+2]+=f*seed[i]}
     for(let n=0;n<3;n++){vel[j+n]=(vel[j+n]+(tgt[j+n]-pos[j+n])*k)*.84;pos[j+n]+=vel[j+n]}
@@ -260,13 +243,13 @@ function frame(now){
   pickScene();moveWorks();
   if(!renderer)return;
   ride();
-  const age=now-lastSwap,on=next&&shown===next&&age>1300&&!(name==='hero'&&age>12600);
+  const age=now-lastSwap,on=next&&shown===next&&age>850&&!(name==='hero'&&age>8600);
   U.show.value=clamp(U.show.value+(on?dt/250:-dt/380),0,1);
-  if(on)U.line.value=Math.min(1,U.line.value+dt/3600);else if(U.show.value<=0)U.line.value=0;
+  if(on)U.line.value=Math.min(1,U.line.value+dt/650);else if(U.show.value<=0)U.line.value=0;
   if(shown!==next&&U.line.value<=0)adopt();
   lines.visible=U.line.value>0&&!!shown;U.mouse.value=[mouse.x,mouse.y-pts.position.y];
-  engrave(on&&U.line.value<1,now);
-  if(name==='hero'&&age>13000){lastSwap=now;kick(70)} // 線がほどけて点が散り、また絵に戻る
+  
+  if(name==='hero'&&age>9000){lastSwap=now;kick(70)} // 線がほどけて点が散り、また絵に戻る
   for(acc+=dt;acc>=16;acc-=16)step();
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.t.value=now/1000;U.drift.value+=(drift-U.drift.value)*.04;
