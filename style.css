@@ -11,6 +11,15 @@ p{max-width:26em;text-wrap:pretty}
 #ink{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 main{position:relative;z-index:1}
 
+#load{display:none}
+.loading{overflow:hidden}
+.loading #load{display:grid;place-items:center;position:fixed;inset:0;z-index:10;background:#fff;animation:giveup 0s 9s forwards;transition:clip-path 1s cubic-bezier(.76,0,.24,1);clip-path:inset(0)}
+.open #load{clip-path:inset(0 0 100% 0)}
+@keyframes giveup{to{visibility:hidden}} /* 読み込みに失敗しても、画面をふさいだままにしない */
+#load b{position:relative;font:600 clamp(120px,24vw,340px)/1 var(--goth);letter-spacing:-.035em;color:#e6e6e6;padding:.1em .08em .16em;opacity:0;transition:opacity .3s}
+#load.font b{opacity:1}
+#load i{position:absolute;inset:0;padding:inherit;font-style:normal;color:#0a0a0a;clip-path:inset(calc(100% - var(--p,0%)) 0 0 0);transition:clip-path 1.3s cubic-bezier(.45,0,.25,1)}
+.loading:not(.open) h1 span{animation-play-state:paused}
 header{background:var(--bg);transition:background-color .9s;position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px var(--pad)}
 .logo{font:600 25px/1 var(--goth);text-decoration:none;padding:10px 0}
 nav{display:flex;gap:clamp(12px,2.4vw,36px)}
@@ -30,13 +39,18 @@ h1 .mask+.mask span{animation-delay:.3s}
 .works{height:520vh}
 .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;perspective:1400px}
 .head{position:absolute;z-index:1;left:var(--pad);right:var(--pad);top:clamp(66px,11vh,110px);display:flex;justify-content:space-between;align-items:center;gap:20px}
-.head h2{font:600 clamp(56px,6.4vw,104px)/.9 var(--goth);letter-spacing:-.02em}
+.head h2,.copy h2:lang(en),.list h1{font:600 clamp(60px,6.8vw,112px)/.9 var(--goth);letter-spacing:-.02em}
+.artist .copy h2{font-size:clamp(90px,12vw,200px)}
+.lead{font-weight:900;font-size:clamp(19px,1.7vw,26px);line-height:1.6}
+nav[lang=en] a{font:600 20px/1 var(--goth)}
+.all{font:600 21px/1 var(--goth)!important}
+.likes h3:lang(en){font:600 28px/1.2 var(--goth)}
 .all{font-weight:700;font-size:16px;line-height:1;padding:15px 20px;border:1px solid var(--fg);background:var(--bg);text-decoration:none;transition:background-color .3s,color .3s}
 .all:hover{background:var(--fg);color:var(--bg)}
-.track{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:clamp(28px,6vw,110px);padding:9vh var(--pad) 0 42vw;width:max-content;transform-style:preserve-3d;will-change:transform}
+.track{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:clamp(28px,6vw,110px);padding:14vh var(--pad) 0 42vw;width:max-content;transform-style:preserve-3d;will-change:transform}
 .track li{height:min(56vh,calc(74vw/var(--r)));aspect-ratio:var(--r);will-change:transform}
 .track li:nth-child(even){margin-top:15vh;height:min(42vh,calc(66vw/var(--r)))}
-.track li:nth-child(3n){margin-top:-9vh}
+.track li:nth-child(3n){margin-top:-5vh}
 .track a{display:block;height:100%;text-decoration:none}
 .track img{display:block;width:100%;height:100%;object-fit:cover}
 .track span{display:block;font-weight:700;font-size:15px;line-height:1;padding-top:14px}
@@ -78,7 +92,7 @@ h1 .mask+.mask span{animation-delay:.3s}
 .list header{background:var(--bg)}
 .list nav a[aria-current]{background-size:100% 1px}
 .list main{padding:clamp(100px,17vh,170px) var(--pad) 0}
-.list h1{font:900 clamp(38px,6vw,92px)/1.2 var(--min);letter-spacing:.02em;margin:0}
+.list h1{margin:0}
 .filter{display:flex;flex-wrap:wrap;gap:6px 26px;margin:26px 0 30px}
 .filter button{all:unset;cursor:pointer;font-weight:700;font-size:17px;line-height:1;padding:14px 0;color:#6b6b6b;background:linear-gradient(var(--fg),var(--fg)) 0 calc(100% - 6px)/0 2px no-repeat;transition:background-size .4s,color .3s}
 .filter button:hover,.filter button[aria-pressed=true]{color:var(--fg)}
@@ -121,14 +135,14 @@ dialog img{display:block;margin:auto;max-width:94vw;max-height:80vh;max-height:8
   .artist{display:block;padding:58px 0 0;min-height:0}
   .artist img{position:static;margin-top:0;display:block;width:100%;height:min(108vw,64svh)}
   .artist .copy{position:static;min-height:0;padding:22px var(--pad) 90px}
-  .artist h2{font-size:96px}
+  .artist .copy h2{font-size:96px}
   nav a[href$='#artist']{display:none}
   .first li{padding:9px 0;font-size:15px;line-height:1.65}
   .sizes button{padding:10px 0}
   header{padding:8px 16px;background:var(--bg);transition:background-color .9s}
   .logo{font-size:21px}
-  nav{gap:9px}
-  nav a{font-size:14px}
+  nav{gap:14px}
+  nav[lang=en] a{font-size:18px}
   .motion{bottom:10px;right:12px;padding:12px}
   .hero{padding-bottom:64px}
   .copy{padding:70px 0 72px}

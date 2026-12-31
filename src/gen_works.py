@@ -43,17 +43,17 @@ open(P+'/site/works.html','w',encoding='utf8',newline='\n').write(f'''<!DOCTYPE 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Zen+Old+Mincho:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="list">
 <header>
   <a class="logo" href="index.html">yuka_tattoo</a>
-  <nav aria-label="メニュー">
-    <a href="works.html" aria-current="page">作品</a><a href="index.html#artist">プロフィール</a><a href="index.html#first">はじめて</a><a href="index.html#price">料金</a><a href="index.html#contact">予約</a>
+  <nav aria-label="メニュー" lang="en">
+    <a href="works.html" aria-current="page">Works</a><a href="index.html#artist">Profile</a><a href="index.html#first">Guide</a><a href="index.html#price">Price</a><a href="index.html#contact">Contact</a>
   </nav>
 </header>
 <main>
-  <h1>作品一覧</h1>
+  <h1 lang="en">Works</h1>
   <div class="filter" role="group" aria-label="種類で絞り込む">{btn}</div>
   <ul class="grid">
 {chr(10).join(li)}

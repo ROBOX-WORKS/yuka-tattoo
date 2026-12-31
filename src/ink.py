@@ -20,7 +20,7 @@ for k,(i,b) in S.items():
         M=Image.new('L',(700,700),0);ImageDraw.Draw(M).polygon([(500,440),(700,430),(700,700),(300,700),(330,655),(408,646),(458,590),(496,520)],fill=1)
         d[np.asarray(M)[cy.astype(int).clip(0,699),cx.astype(int).clip(0,699)]>0]=0
     if k=='rose': d[(cx<102)|((cx>588)&(cy>345))]=0
-    if k=='frog': d=d**1.35
+    if k=='frog': d=d**1.8
     p=(d**1.1).ravel();idx=rng.choice(w*h,N,p=p/p.sum(),replace=True)
     x=idx%w+rng.random(N);y=idx//w+rng.random(N);m=max(w,h)
     P=np.stack([(x-w/2)/m*2,-(y-h/2)/m*2,d.ravel()[idx]],1)

@@ -65,7 +65,7 @@ const scatter=(i,a)=>set(i,(rnd()-.5)*W*1.25,(rnd()-.5)*H*1.25,(rnd()-.5)*500,a)
 
 function drawArt(k,x,y,s){
   const d=art[k];cx=x;cy=y;
-  for(let i=0;i<N;i++){const v=d[i*3+2]/32000;set(i,x+d[i*3]/32000*s,y+d[i*3+1]/32000*s,(v-.4)*s*.09,.5+v*.5)}
+  for(let i=0;i<N;i++){const v=d[i*3+2]/32000;set(i,x+d[i*3]/32000*s,y+d[i*3+1]/32000*s,(v-.4)*s*.09,.85+v*.15)}
 }
 /* 実物の寸法（mm）。500円玉、タバコの箱、スマホ、ハガキ */
 const MM=[[26.5,26.5],[55,88],[71,147],[100,148]],GAP=13;
@@ -100,7 +100,7 @@ function ride(){
 function compose(){
   drift=0;follow=/works|artist/.test(name)?null:$(`section[data-scene=${name}] .copy`)||$('.hero');
   if(name==='artist')return faint();
-  if(name==='works'){drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%4?0:.5);return}
+  if(name==='works'){drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%4?0:.35);return}
   const m=mobile(),r=m?room():null;
   if(m&&r.h<110)return faint();
   const s=m?Math.min(W*.46,r.h/2):Math.min(H*.43,W*(name==='about'?.21:.25)),x=m?0:W*.24,y=m?r.y:-H*.02;
@@ -139,7 +139,7 @@ function resize(){
   W=w;H=h;if(!renderer)return;
   const dpr=Math.min(devicePixelRatio,2);renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);
   cam.aspect=W/H;cam.position.z=U.camZ.value=H/2/Math.tan(35*Math.PI/360);cam.updateProjectionMatrix();
-  U.size.value=dpr*(mobile()?1.35:1.75);
+  U.size.value=dpr*(mobile()?1.62:2.3);
   if(name)compose();
 }
 function step(){
@@ -178,7 +178,8 @@ function frozen(){
   U.col.value.copy(name==='contact'?white:black);renderer.render(scene,cam);
 }
 resize();
-for(let i=0;i<N;i++){pos[i*3]=(rnd()-.5)*W*1.6;pos[i*3+1]=(rnd()-.5)*H*1.6;pos[i*3+2]=(rnd()-.5)*900}
+const spread=()=>{for(let i=0;i<N;i++){pos[i*3]=(rnd()-.5)*W*1.6;pos[i*3+1]=(rnd()-.5)*H*1.6;pos[i*3+2]=(rnd()-.5)*900;ink[i]=0}vel.fill(0);lastSwap=performance.now()};
+spread();addEventListener('inkopen',spread);
 if(still){
   mouse.nx=mouse.ny=0;
   for(const e of ['scroll','resize','click'])addEventListener(e,()=>{resize();requestAnimationFrame(frozen)},{passive:true});

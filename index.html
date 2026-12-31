@@ -9,20 +9,23 @@
 <script>
 // 動きの設定：ボタンで選んだ値を優先し、なければ端末の「視差効果を減らす」に従う
 (function(){var s=null;try{s=localStorage.getItem('motion')}catch(e){}
-if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('still')})()
+if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('still');
+// ローディングは、トップを最初に開いたときだけ出す
+else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setItem('seen','1')}catch(e){}if(!s)document.documentElement.classList.add('loading')}})()
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Zen+Old+Mincho:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
+<div id="load" aria-hidden="true"><b>Yuka<i>Yuka</i></b></div>
 <canvas id="ink" aria-hidden="true"></canvas>
 
 <header>
   <a class="logo" href="#top">yuka_tattoo</a>
-  <nav aria-label="メニュー">
-    <a href="works.html">作品</a><a href="#artist">プロフィール</a><a href="#first">はじめて</a><a href="#price">料金</a><a href="#contact">予約</a>
+  <nav aria-label="メニュー" lang="en">
+    <a href="works.html">Works</a><a href="#artist">Profile</a><a href="#first">Guide</a><a href="#price">Price</a><a href="#contact">Contact</a>
   </nav>
 </header>
 
@@ -35,7 +38,7 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 
   <section id="works" class="works" data-scene="works">
     <div class="pin">
-      <div class="head"><h2 lang="en">Works</h2><a class="all" href="works.html">作品一覧を見る</a></div>
+      <div class="head"><h2 lang="en">Works</h2><a class="all" href="works.html" lang="en">View all</a></div>
       <ul class="track">
         <li style="--r:0.635"><a href="works.html"><img src="works/l/011.jpg" alt="達磨と蛙のタトゥー"><span>達磨と蛙</span></a></li>
         <li style="--r:0.694"><a href="works.html"><img src="works/l/004.jpg" alt="蝶と言葉のタトゥー"><span>蝶と言葉</span></a></li>
@@ -65,7 +68,7 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
       <p>大阪のタトゥーアーティスト。なんばと梅田を拠点に活動しています。</p>
       <p>文字、花、動物、和柄。小さなワンポイントから、腕を覆う絵柄まで彫っています。</p>
       <div class="likes">
-        <h3>好きなもの</h3>
+        <h3 lang="en">Likes</h3>
         <dl>
           <dt>アニメ</dt><dd>ジョジョの奇妙な冒険、進撃の巨人、キングダム、ゴールデンカムイ、葬送のフリーレンなど</dd>
           <dt>趣味</dt><dd>御朱印集め</dd>
@@ -76,7 +79,8 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 
   <section id="first" class="first" data-scene="first">
     <div class="copy">
-      <h2>はじめての方へ</h2>
+      <h2 lang="en">Guide</h2>
+      <p class="lead">はじめての方へ</p>
       <p>絵柄や大きさに迷っている段階で、相談だけのDMも歓迎です。一生残るものなので、納得してから決めてください。</p>
       <ol>
         <li><b>DMで相談</b>入れたい絵柄や雰囲気、気になることを送ってください。</li>
@@ -88,7 +92,7 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 
   <section id="price" class="price" data-scene="price">
     <div class="copy">
-      <h2>料金</h2>
+      <h2 lang="en">Price</h2>
       <ul class="sizes">
         <li><button type="button" aria-pressed="true"><span>コインサイズ</span><b>10,000<small>円〜</small></b></button></li>
         <li><button type="button" aria-pressed="false"><span>タバコサイズ</span><b>18,000<small>円</small></b></button></li>
@@ -101,7 +105,8 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 
   <section id="contact" class="contact" data-scene="contact">
     <div class="copy">
-      <h2>ご予約・ご相談は<br>DMで。</h2>
+      <h2 lang="en">Contact</h2>
+      <p class="lead">ご予約・ご相談はDMで。</p>
       <p>彫りたい絵柄、大きさ、体のどこに入れるか、希望の日を書いて送ってください。</p>
       <a class="dm" href="https://ig.me/m/yukachu_lv.3x" target="_blank" rel="noopener">InstagramでDMを送る</a>
       <a class="ig" href="https://www.instagram.com/yukachu_lv.3x/" target="_blank" rel="noopener">@yukachu_lv.3x</a>
@@ -109,7 +114,20 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
   </section>
 </main>
 <button class="motion" type="button" hidden></button>
-<script src="ink.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script>
+// 実際の読み込み（書体・点のデータ・プログラム）が進むごとに、文字に墨が満ちる
+var L=document.getElementById('load'),R=document.documentElement,n=0,t0=Date.now();
+function step(){
+  L.style.setProperty('--p',++n/3*100+'%');
+  if(n===3)setTimeout(function(){
+    R.classList.add('open');dispatchEvent(new Event('inkopen'));
+    setTimeout(function(){R.classList.remove('loading','open')},1100);
+  },Math.max(1450,1900-(Date.now()-t0)));
+}
+if(R.classList.contains('loading'))document.fonts.load('600 100px "Grenze Gotisch"').finally(function(){L.classList.add('font');step()});
+else step=function(){};
+</script>
+<script src="ink.js?v=8" onload="step()"></script>
+<script src="app.js?v=8" onload="step()"></script>
 </body>
 </html>
