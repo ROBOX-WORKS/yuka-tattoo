@@ -21,7 +21,7 @@ def make(k):
         px=np.arange(W)[None]/Z+b[0];py=np.arange(H)[:,None]/Z+b[1]
         soft=(px>672)&(py<330)&(px+.35*py>775)                                      # 煙のぼかしは拾わず、線だけ残す
         ink=np.where(soft,np.clip((.90-n_loc(a,Z))/.06,0,1),ink)
-        d=np.hypot((px-597)/60,(py-786)/57)                                          # 「笑」は字だけを黒く、まわりを白く抜く
+        d=np.abs((px-597)/66)**3+np.abs((py-786)/61)**3;kanji=d<1                                          # 「笑」は字だけを黒く、まわりを白く抜く
         ink=np.where(d<1,np.clip((.74-G(a,.8*Z)/G(a,14*Z))/.08+.5,0,1),ink)
     yy,xx=np.mgrid[0:H,0:W];m=np.ones((H,W),'uint8')
     c=lambda P:np.array([[(x-b[0])*Z,(y-b[1])*Z] for x,y in P],'int32')
@@ -31,7 +31,9 @@ def make(k):
     if k=='rose':cx=(xx-W/2)/max(W,H)*680+350;cy=(yy-H/2)/max(W,H)*680+350;m[(cx<102)|((cx>588)&(cy>345))]=0
     if k in('lotus','rose'):
         r=np.hypot((xx-W/2)/(W/2),(yy-H/2)/(H/2));m[r>1.12]=0
-    ink=ink*m;L,N=label(ink>.35);A_=np.bincount(L.ravel());A_[0]=0;big=A_[L]>2500;near=cv2.dilate(big.astype('uint8'),np.ones((25,25),'uint8'))>0;keep=big|((A_[L]>90)&near);e=np.zeros_like(keep);e[4:-4,4:-4]=1;ink=ink*keep*e
+    ink=ink*m;L,N=label(ink>.35);A_=np.bincount(L.ravel());A_[0]=0;big=A_[L]>2500;near=cv2.dilate(big.astype('uint8'),np.ones((25,25),'uint8'))>0;keep=big|((A_[L]>90)&near)
+    if k=='frog':keep|=kanji&(A_[L]>150)
+    e=np.zeros_like(keep);e[4:-4,4:-4]=1;ink=ink*keep*e
     ink=np.clip((G(ink,1.5)-.36)/.2,0,1)                                         # 輪郭をなめらかに
     return Image.fromarray((ink*255).astype('uint8'))
 if __name__=='__main__':
