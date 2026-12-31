@@ -59,6 +59,13 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
       <h2 lang="en">Yuka</h2>
       <p>大阪のタトゥーアーティスト。なんばと梅田を拠点に活動しています。</p>
       <p>文字、花、動物、和柄。小さなワンポイントから、腕を覆う絵柄まで彫っています。</p>
+      <div class="likes">
+        <h3>好きなもの</h3>
+        <dl>
+          <dt>アニメ</dt><dd>ジョジョの奇妙な冒険、進撃の巨人、キングダム、ゴールデンカムイ、葬送のフリーレンなど</dd>
+          <dt>趣味</dt><dd>御朱印集め</dd>
+        </dl>
+      </div>
     </div>
   </section>
 

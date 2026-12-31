@@ -51,6 +51,10 @@ h1 .mask+.mask span{animation-delay:.3s}
 .artist img{position:sticky;top:64px;margin-top:64px;width:50%;height:calc(100svh - 64px);object-fit:cover;object-position:58% 50%;transition:clip-path 1.5s cubic-bezier(.16,1,.3,1)}
 .js .artist:not(.in) img{clip-path:inset(0 100% 0 0)}
 .artist h2{font:600 clamp(90px,12vw,200px)/.9 var(--goth);letter-spacing:-.03em}
+.likes h3{font-weight:900;font-size:19px;line-height:1.6}
+.likes dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 20px;margin-top:6px;max-width:30em;line-height:1.9}
+.likes dt{font-weight:700}
+.likes dd{word-break:auto-phrase}
 .sizes{width:100%}
 .sizes button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--fg);color:#767676;transition:color .4s,padding .5s cubic-bezier(.16,1,.3,1)}
 .sizes button:focus-visible{outline:2px solid var(--fg);outline-offset:3px}

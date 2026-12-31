@@ -14,7 +14,7 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Zen+Old+Mincho:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="ink" aria-hidden="true"></canvas>
@@ -68,6 +68,13 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
       <h2 lang="en">Yuka</h2>
       <p>大阪のタトゥーアーティスト。なんばと梅田を拠点に活動しています。</p>
       <p>文字、花、動物、和柄。小さなワンポイントから、腕を覆う絵柄まで彫っています。</p>
+      <div class="likes">
+        <h3>好きなもの</h3>
+        <dl>
+          <dt>アニメ</dt><dd>ジョジョの奇妙な冒険、進撃の巨人、キングダム、ゴールデンカムイ、葬送のフリーレンなど</dd>
+          <dt>趣味</dt><dd>御朱印集め</dd>
+        </dl>
+      </div>
     </div>
   </section>
 
@@ -107,6 +114,6 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 </main>
 <button class="motion" type="button" hidden></button>
 <script src="ink.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
