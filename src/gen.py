@@ -26,7 +26,7 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 <header>
   <a class="logo" href="#top">yuka_tattoo</a>
   <nav aria-label="メニュー">
-    <a href="#works">作品</a><a href="#artist">プロフィール</a><a href="#first">はじめて</a><a href="#price">料金</a><a href="#contact">予約</a>
+    <a href="works.html">作品</a><a href="#artist">プロフィール</a><a href="#first">はじめて</a><a href="#price">料金</a><a href="#contact">予約</a>
   </nav>
 </header>
 
@@ -39,7 +39,7 @@ if(s?s==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)document.do
 
   <section id="works" class="works" data-scene="works">
     <div class="pin">
-      <h2>作品</h2>
+      <div class="head"><h2>作品</h2><a class="all" href="works.html">作品一覧を見る</a></div>
       <ul class="track">
 {items}
       </ul>
