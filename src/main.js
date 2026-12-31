@@ -91,8 +91,15 @@ function room(){
   return{h:Math.max(0,end-top),y:H/2-(top+end)/2};
 }
 const faint=()=>{cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%30?0:.3)};
+/* 絵を文字と一緒にスクロールさせる。欄が切り替わるときは、点の見た目の位置を保ってからつなぐ */
+let follow=null;
+function ride(){
+  const y=follow?-follow.getBoundingClientRect().top:0,d=pts.position.y-y;
+  if(ride.on!==follow){for(let i=1;i<N*3;i+=3)pos[i]+=d;U.c.value[1]+=d;ride.on=follow}
+  pts.position.y=y;
+}
 function compose(){
-  drift=0;
+  drift=0;follow=/works|artist/.test(name)?null:$(`section[data-scene=${name}] .copy`)||$('.hero');
   if(name==='artist')return faint();
   if(name==='works'){drift=1;cx=cy=0;for(let i=0;i<N;i++)scatter(i,i%4?0:.5);return}
   const m=mobile(),r=m?room():null;
@@ -137,7 +144,7 @@ function resize(){
   if(name)compose();
 }
 function step(){
-  const R=95,mx=mouse.x,my=mouse.y;
+  const R=95,mx=mouse.x,my=mouse.y-pts.position.y;
   for(let i=0,j=0;i<N;i++,j+=3){
     const k=.012+seed[i]*.03;
     const dx=pos[j]-mx,dy=pos[j+1]-my,q=dx*dx+dy*dy;
@@ -153,6 +160,7 @@ function frame(now){
   const dt=Math.min(now-last,50);last=now;
   pickScene();moveWorks();
   if(!renderer)return;
+  ride();
   if(name==='hero'&&now-lastSwap>5200){lastSwap=now;artNo=(artNo+1)%HERO.length;compose();kick(7)}
   for(acc+=dt;acc>=16;acc-=16)step();
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
@@ -166,7 +174,7 @@ function frame(now){
 function frozen(){
   pickScene();
   if(!renderer)return;
-  pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
+  ride();pos.set(tgt);ink.set(inkT);U.c.value=[cx,cy];
   geo.attributes.position.needsUpdate=geo.attributes.ink.needsUpdate=true;
   U.col.value.copy(name==='contact'?white:black);renderer.render(scene,cam);
 }
