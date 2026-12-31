@@ -19,13 +19,10 @@ function moveWorks(){
   const x=clamp(-r.top/(r.height-innerHeight),0,1)*travel(),d=x-trackX;
   trackX+=d*.12;skew+=(clamp(d*.03,-9,9)-skew)*.12;
   track.style.transform=`translate3d(${-trackX}px,0,0)`;
-  let best,bd=1e9;
   for(const li of items){
     const c=(li.offsetLeft+li.offsetWidth/2-trackX)/innerWidth-.5;
     li.style.transform=`rotateY(${clamp(c*-38,-40,40)}deg) translateZ(${-Math.min(Math.abs(c),1.2)*170}px) skewX(${-skew}deg)`;
-    if(Math.abs(c)<bd){bd=Math.abs(c);best=li}
   }
-  items.forEach(li=>li.classList.toggle('on',li===best&&bd<.3));
 }
 if(!still)track.addEventListener('focusin',e=>{
   const li=e.target.closest('li');if(!e.target.matches(':focus-visible'))return;

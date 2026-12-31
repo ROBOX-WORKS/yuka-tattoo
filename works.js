@@ -20,7 +20,7 @@ btns.forEach(b=>b.onclick=()=>{
   document.startViewTransition(apply).finished.finally(()=>items.forEach(li=>li.style.viewTransitionName=''));
 });
 
-/* 拡大（カラーの写真はここで初めて読み込む） */
+/* 拡大（大きい写真はここで初めて読み込む） */
 let now;
 function show(li){
   now=li;const a=li.querySelector('a'),t=li.querySelector('span').textContent,img=dlg.querySelector('img');

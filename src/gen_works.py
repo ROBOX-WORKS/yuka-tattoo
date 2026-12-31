@@ -1,6 +1,7 @@
 """作品一覧ページ（works.html）を作る。作品を足すときは C の行に「番号 名前」を足す"""
 import json,sys,re
-from PIL import Image,ImageOps
+from PIL import Image
+from grade import grade
 P=sys.argv[1]
 C={'花':'9 百合,15 ハートの薔薇,22 蓮,38 野の花,49 桜と蝶,55 青い花,84 薔薇,90 花の首飾り,93 電球と向日葵,102 彼岸花,118 青い彼岸花,128 線の薔薇,132 ダリア,134 一輪の薔薇',
 '生きもの':'4 蝶と花,10 狼と鎖,12 蝶の羽,33 蛾と髑髏,34 蛾と目,40 蟷螂,44 水母,48 蜂,51 水母,58 タツノオトシゴ,68 狼と森,83 梟,91 虎,94 虎と花,97 鳥とダイヤ,107 蝶と月,113 幾何学の梟,123 水母,138 オウムガイ',
@@ -14,9 +15,9 @@ W=sorted((int(x.split(' ',1)[0]),x.split(' ',1)[1],c) for c,v in C.items() for x
 assert len({w[0] for w in W})==len(W)
 li=[]
 for n,(i,t,c) in enumerate(W):
-    m=Image.open(f'more/{i:03}.jpg').convert('RGB');k=re.search(r'/(p|reel)/([\w-]+)',meta[i]['k'])
+    m=grade(Image.open(f'more/{i:03}.jpg'));k=re.search(r'/(p|reel)/([\w-]+)',meta[i]['k'])
     m.save(f'{P}/site/works/l/{i:03}.jpg',quality=80,optimize=True,progressive=True)
-    g=ImageOps.autocontrast(m.convert('L'),cutoff=.5);g.thumbnail((640,560),Image.LANCZOS)
+    g=m.copy();g.thumbnail((640,560),Image.LANCZOS)
     g.save(f'{P}/site/works/s/{i:03}.jpg',quality=70,optimize=True,progressive=True)
     lazy=' loading="lazy"' if n>9 else ''
     li.append(f'    <li data-c="{c}" style="--r:{m.width/m.height:.3f}"><a href="works/l/{i:03}.jpg" data-ig="https://www.instagram.com/{k[1]}/{k[2]}/"><img src="works/s/{i:03}.jpg" width="{g.width}" height="{g.height}" alt="{t}のタトゥー"{lazy}><span>{t}</span></a></li>')
