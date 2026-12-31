@@ -26,12 +26,11 @@ else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setI
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Zen+Old+Mincho:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div id="load" aria-hidden="true"><b>Yuka<i>Yuka</i></b></div>
 <canvas id="ink" aria-hidden="true"></canvas>
-<svg id="gun" class="gun" viewBox="-10 -200 170 210" aria-hidden="true"><g transform="rotate(38)" fill="var(--bg)" stroke="var(--fg)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M0 0V-14"/><path d="M-2.5-12H2.5L6-34H-6z"/><rect x="-8" y="-62" width="16" height="28" rx="2"/><rect x="-13" y="-130" width="26" height="68" rx="7"/><path d="M-13 -122H13"/><path d="M-13 -113H13"/><path d="M-13 -104H13"/><path d="M-13 -95H13"/><path d="M-13 -86H13"/><path d="M-13 -77H13"/><rect x="-9" y="-140" width="18" height="10"/><rect x="-15" y="-222" width="30" height="82" rx="8" fill="var(--fg)"/><path d="M-7-210V-154" stroke="var(--bg)"/></g></svg>
 
 <header>
   <a class="logo" href="#top">yuka_tattoo</a>
@@ -68,8 +67,8 @@ else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setI
 
   <section class="about" data-scene="about">
     <div class="copy">
-      <h2>点が線になり、<br>絵になる。</h2>
-      <p>このページで動いている点は、実際に彫った作品の写真から起こしたものです。</p>
+      <h2>線が重なり、<br>絵になる。</h2>
+      <p>このページで引かれていく線は、実際に彫った作品の写真から起こしたものです。</p>
     </div>
   </section>
 
@@ -128,7 +127,7 @@ else if(!location.hash){try{s=sessionStorage.getItem('seen');sessionStorage.setI
 </main>
 <button class="motion" type="button" hidden></button>
 <script>
-// 実際の読み込み（書体・点のデータ・プログラム）が進むごとに、文字に墨が満ちる
+// 実際の読み込み（書体・線のデータ・プログラム）が進むごとに、文字に墨が満ちる
 var L=document.getElementById('load'),R=document.documentElement,n=0,t0=Date.now();
 function step(){
   L.style.setProperty('--p',++n/3*100+'%');
@@ -140,7 +139,7 @@ function step(){
 if(R.classList.contains('loading'))document.fonts.load('600 100px "Grenze Gotisch"').finally(function(){L.classList.add('font');step()});
 else step=function(){};
 </script>
-<script src="ink.js?v=14" onload="step()"></script>
-<script src="app.js?v=14" onload="step()"></script>
+<script src="ink.js?v=16" onload="step()"></script>
+<script src="app.js?v=16" onload="step()"></script>
 </body>
 </html>

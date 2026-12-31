@@ -49,9 +49,6 @@ nav[lang=en] a{font:600 20px/1 var(--goth)}
 .likes h3:lang(en){font:600 28px/1.2 var(--goth)}
 .all{font-weight:700;font-size:16px;line-height:1;padding:15px 20px;border:1px solid var(--fg);background:var(--bg);text-decoration:none;transition:background-color .3s,color .3s}
 .all:hover{background:var(--fg);color:var(--bg)}
-.gun{position:fixed;left:0;top:0;width:170px;height:210px;overflow:visible;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}
-.gun.on{opacity:1}
-.pin .gun{position:absolute;z-index:0}
 #vine{position:absolute;left:0;top:0;height:100%;pointer-events:none}
 .track{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:clamp(28px,6vw,110px);padding:14vh var(--pad) 0 42vw;width:max-content;transform-style:preserve-3d;will-change:transform}
 .track li{height:min(56vh,calc(74vw/var(--r)));aspect-ratio:var(--r);will-change:transform}
@@ -145,7 +142,6 @@ dialog img{display:block;margin:auto;max-width:94vw;max-height:80vh;max-height:8
 .qa dd{margin-top:6px;max-width:42em;text-wrap:pretty}
 
 @media (max-width:760px){
-  .gun{width:119px;height:147px}
   .guide .grid{--h:110px}
   .guide .grid span{display:none}
   .grid{--h:165px;gap:5px}
